@@ -41,6 +41,14 @@ try {
     if ((int) $info['status'] !== 1) {
         pollFail(409, 'closed');
     }
+    if (!pollAllow('respond')) {
+        pollFail(429, 'too_many_requests');
+    }
+    $count = $pdo->prepare('SELECT COUNT(*) FROM poll_response WHERE room = :room');
+    $count->execute([':room' => $room]);
+    if ((int) $count->fetchColumn() >= POLL_MAX_ROOM_RESPONSES) {
+        pollFail(409, 'room_full');
+    }
     $participant = $body['participant'] ?? null;
     if (!is_string($participant) || preg_match('/^[A-Za-z0-9]{16}$/', $participant) !== 1) {
         pollFail(400, 'invalid_participant');

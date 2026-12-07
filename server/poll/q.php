@@ -34,6 +34,9 @@ try {
     pollHousekeeping($pdo);
 
     if ($proc === 'auth') {
+        if (!pollAllow('auth')) {
+            pollFail(429, 'too_many_requests');
+        }
         $key = $body['key'] ?? null;
         $statement = $pdo->prepare('SELECT id FROM poll_presenter WHERE key_hash = :hash AND active = 1');
         $statement->execute([':hash' => pollHash(is_string($key) ? trim($key) : '')]);
@@ -56,6 +59,9 @@ try {
     }
 
     if ($proc === 'prepare') {
+        if (!pollAllow('prepare')) {
+            pollFail(429, 'too_many_requests');
+        }
         $type = $body['type'] ?? null;
         $meta = $body['meta'] ?? 0;
         if (!in_array($type, POLL_TYPES, true)) {
@@ -110,7 +116,9 @@ try {
         $queries = [
             'quiz' => 'SELECT CAST(response AS UNSIGNED) AS response, COUNT(*) AS responses FROM poll_response WHERE room = :room GROUP BY response ORDER BY response',
             'tag'  => 'SELECT response, COUNT(*) AS responses FROM poll_response WHERE room = :room GROUP BY response ORDER BY responses DESC, response LIMIT ' . POLL_MAX_ROWS,
-            'post' => 'SELECT response FROM poll_response WHERE room = :room AND CHAR_LENGTH(TRIM(response)) > 3 ORDER BY created_at LIMIT ' . POLL_MAX_ROWS,
+            // The latest posts (shown oldest first below), so a burst of early
+            // answers cannot keep every later one off the wall.
+            'post' => 'SELECT response, created_at FROM poll_response WHERE room = :room AND CHAR_LENGTH(TRIM(response)) > 3 ORDER BY created_at DESC, participant DESC LIMIT ' . POLL_MAX_ROWS,
         ];
         $statement = $pdo->prepare($queries[$info['type']]);
         $statement->execute([':room' => $room]);
@@ -119,14 +127,19 @@ try {
             'tag'  => fn(array $row) => ['response' => (string) $row['response'], 'responses' => (int) $row['responses']],
             'post' => fn(array $row) => ['response' => (string) $row['response']],
         ][$info['type']];
-        pollJson(200, ['data' => array_map($shape, $statement->fetchAll())]);
+        $rows = $statement->fetchAll();
+        if ($info['type'] === 'post') {
+            $rows = array_reverse($rows);
+        }
+        pollJson(200, ['data' => array_map($shape, $rows)]);
     }
 
     if ($proc === 'export') {
         // Every answer of the room, oldest first, for the presenter's CSV download. Participant ids stay out.
         $statement = $pdo->prepare('SELECT response, created_at FROM poll_response WHERE room = :room ORDER BY created_at, participant LIMIT ' . POLL_MAX_EXPORT);
         $statement->execute([':room' => $room]);
-        $rows = array_map(fn(array $row) => ['response' => (string) $row['response'], 'at' => str_replace(' ', 'T', $row['created_at']) . 'Z'], $statement->fetchAll());
+        // Text answers go into a spreadsheet: pollCsvSafe() keeps them from running as formulas.
+        $rows = array_map(fn(array $row) => ['response' => pollCsvSafe((string) $row['response']), 'at' => str_replace(' ', 'T', $row['created_at']) . 'Z'], $statement->fetchAll());
         pollJson(200, ['data' => ['type' => $info['type'], 'meta' => (int) $info['meta'], 'rows' => $rows]]);
     }
 

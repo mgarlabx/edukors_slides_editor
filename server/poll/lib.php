@@ -19,6 +19,15 @@ const POLL_MAX_OPTIONS = 5;
 const POLL_MAX_TEXT = 500;
 const POLL_MAX_ROWS = 50;
 const POLL_MAX_EXPORT = 20000;
+const POLL_MAX_ROOM_RESPONSES = 2000;  // answers one room accepts
+// Per-address limits, in fixed windows: [requests, seconds]. A classroom often
+// shares one address, so the answer limit is generous; it is there to stop a
+// script, together with the cap per room.
+const POLL_LIMITS = [
+    'respond' => [300, 300],
+    'auth'    => [30, 900],
+    'prepare' => [120, 3600],
+];
 
 function pollPdo(): PDO
 {
@@ -89,8 +98,10 @@ function pollIsRoom(mixed $room): bool
 }
 
 /**
- * Public URL of this folder. A configured value wins; otherwise it is derived
- * from the request, which is right for any host that serves the folder as is.
+ * Public URL of this folder. A configured value wins (set it in production, so
+ * the QR code never depends on the request); otherwise it is derived from the
+ * request, which is right for any host that serves the folder as is. A Host
+ * header that is not a plain host name (with an optional port) is not used.
  */
 function pollBaseUrl(): string
 {
@@ -100,9 +111,60 @@ function pollBaseUrl(): string
     }
     $https = ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off'
         || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if (preg_match('/^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/', $host) !== 1) {
+        $host = 'localhost';
+    }
     $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/q.php')), '/');
     return ($https ? 'https' : 'http') . '://' . $host . $dir;
+}
+
+/**
+ * Counts one request of $bucket for the caller's address and says whether it is
+ * still within POLL_LIMITS. The counts are small files beside the configuration
+ * (outside the web root) or, without it, in the temp folder; no table needed.
+ */
+function pollAllow(string $bucket): bool
+{
+    global $pollConfigFile;
+    [$max, $seconds] = POLL_LIMITS[$bucket];
+    $base = is_string($pollConfigFile ?? null) && basename(dirname($pollConfigFile)) === 'private'
+        ? dirname($pollConfigFile) . '/poll-limits'
+        : sys_get_temp_dir() . '/edukors-poll-limits';
+    if (!is_dir($base) && !@mkdir($base, 0700, true)) {
+        return true;                         // no place to count: do not lock anyone out
+    }
+    $window = intdiv(time(), $seconds);
+    $file = $base . '/' . hash('sha256', $bucket . '|' . ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $window);
+    $handle = @fopen($file, 'c+');
+    if ($handle === false) {
+        return true;
+    }
+    flock($handle, LOCK_EX);
+    $count = (int) stream_get_contents($handle) + 1;
+    ftruncate($handle, 0);
+    rewind($handle);
+    fwrite($handle, (string) $count);
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    if (random_int(1, 200) === 1) {
+        foreach (glob($base . '/*') ?: [] as $old) {
+            if (filemtime($old) < time() - 7200) {
+                @unlink($old);
+            }
+        }
+    }
+    return $count <= $max;
+}
+
+/**
+ * A text answer as it goes into a CSV file: one that starts like a formula
+ * (= + - @, tab or carriage return) gets a leading apostrophe, so a
+ * spreadsheet shows it instead of running it.
+ */
+function pollCsvSafe(string $value): string
+{
+    return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'" . $value : $value;
 }
 
 /**
