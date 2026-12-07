@@ -13,7 +13,7 @@ const file=path.join(root,'deck.html');await fs.writeFile(file,exported);
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:800}});page.setDefaultTimeout(10000);
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('native dialog: '+d.message());void d.dismiss();});
   await page.goto(pathToFileURL(file).href);
   const active=()=>page.frameLocator('#stage > .frame.on');
   await active().locator('h1').filter({hasText:'Tools 1'}).waitFor();
@@ -29,6 +29,17 @@ try{
   await page.mouse.click(950,420);await active().locator('h1').filter({hasText:'Tools 2'}).waitFor();
   await page.keyboard.press('s');assert.equal(await page.evaluate(()=>document.documentElement.dataset.tool),'');assert.ok(!await page.locator('#laser').isVisible());
   await page.keyboard.press('ArrowLeft');await active().locator('h1').filter({hasText:'Tools 1'}).waitFor();
+  // Whiteboard: clearing asks in an in-page modal (never the native confirm()); Cancel keeps the drawing, Esc too, OK clears it.
+  await page.keyboard.press('w');const wbBox=await page.locator('#wb-canvas').boundingBox();
+  await page.mouse.move(wbBox.x+200,wbBox.y+200);await page.mouse.down();await page.mouse.move(wbBox.x+400,wbBox.y+300,{steps:5});await page.mouse.up();
+  const ask=page.locator('#confirm-box');
+  await page.locator('#wb-wipe').click();await ask.waitFor();assert.match(await page.locator('#confirm-text').textContent(),/whiteboard/);
+  await page.keyboard.press('ArrowRight');assert.ok(await ask.isVisible(),'keys do not reach the player while asking');
+  await page.locator('#confirm-cancel').click();await ask.waitFor({state:'hidden'});
+  await page.locator('#wb-wipe').click();await ask.waitFor();await page.keyboard.press('Escape');await ask.waitFor({state:'hidden'});
+  await page.locator('#wb-wipe').click();await ask.waitFor();await page.locator('#confirm-ok').click();await ask.waitFor({state:'hidden'});
+  await page.locator('#wb-wipe').click();await page.waitForTimeout(300);assert.ok(await ask.isHidden(),'empty board: nothing to confirm');
+  await page.keyboard.press('w');
   // Presenter panel: notes under their slide (as text), and the timer.
   // Z opens the presenter panel.
   const [panel]=await Promise.all([page.waitForEvent('popup'),page.keyboard.press('z')]);
@@ -45,5 +56,5 @@ try{
   assert.equal(await time.textContent(),'02:00','time remaining starts at the minutes set');
   await panel.locator('[data-t=run]').click();await panel.waitForTimeout(1300);assert.match(await time.textContent(),/^01:5[89]$/,'it counts down');
   assert.deepEqual(errors,[]);
-  console.log('Player tools passed: laser pointer (S), presenter notes, stopwatch and time remaining.');
+  console.log('Player tools passed: laser pointer (S), whiteboard clear modal, presenter notes, stopwatch and time remaining.');
 }finally{await browser.close();}

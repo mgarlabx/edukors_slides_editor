@@ -1,5 +1,9 @@
 # Changelog
 
+## 26.12.7
+
+- **Confirmations in the exported HTML:** clearing the whiteboard, starting a new round of a question and leaving a question whose closing could not be confirmed now ask in a modal inside the presentation (OK / Cancel, Esc cancels) instead of the browser's native dialog.
+
 ## 26.11.26
 
 - **Slide transitions:** a toolbar button after the interactive question opens the transitions in place of the format bar: Fade in, Zoom (expand), Split (expand) and Slide up, down, left or right, with a duration. They apply to the selected slides and play when the presentation moves forward (Present and the exported HTML).
