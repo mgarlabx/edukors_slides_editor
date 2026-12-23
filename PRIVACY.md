@@ -1,6 +1,6 @@
 # Privacy
 
-Edukors Slides Editor collects **no data**. It has no telemetry, analytics, crash reporting or account of its own. Your presentations stay on your computer, in the `.esf` files you save.
+Edukors Slides Editor collects **no data**. It has no telemetry, analytics, crash reporting or account of its own. Your presentations stay on your computer, in the `.eslx` files you save.
 
 ## Connections the app makes
 
@@ -16,7 +16,7 @@ The app sends nothing else.
 
 ## AI accounts
 
-Sign-in to the AI services is handled entirely by their CLIs, each account in its own folder kept by the shared EDUKORS AI library on this computer (`~/Library/Application Support/EDUKORS` on macOS); your personal `~/.claude` and `~/.codex` are never used. The app does not keep passwords or tokens. The 5-hour window shown in the assistant comes from what the CLI reports. Conversations with the assistant are saved inside the `.esf` file, with no account data.
+Sign-in to the AI services is handled entirely by their CLIs, each account in its own folder kept by the shared EDUKORS AI library on this computer (`~/Library/Application Support/EDUKORS` on macOS); your personal `~/.claude` and `~/.codex` are never used. The app does not keep passwords or tokens. The 5-hour window shown in the assistant comes from what the CLI reports. Conversations with the assistant are saved inside the `.eslx` file, with no account data.
 
 ## Exported HTML
 

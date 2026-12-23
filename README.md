@@ -50,7 +50,7 @@ The Edukors editors form a **suite of three free apps** for teachers, each for o
 
 ### One presentation, one file
 
-A presentation is a set of small web pages, one per slide, sharing a common look. The editor saves it in a single `.esf` file, and exports it as **one self-contained HTML file**: everything it needs (text, images, fonts, animations, presenter tools) travels inside it, so it opens offline, in any current browser, on any computer.
+A presentation is a set of small web pages, one per slide, sharing a common look. The editor saves it in a single `.eslx` file, and exports it as **one self-contained HTML file**: everything it needs (text, images, fonts, animations, presenter tools) travels inside it, so it opens offline, in any current browser, on any computer.
 
 <table>
   <tr>
@@ -104,7 +104,7 @@ A presentation is a set of small web pages, one per slide, sharing a common look
 
 ## How it works
 
-**The slides.** Each slide is a small HTML, CSS and JavaScript document, at 1600 × 900, isolated from the others. The interface is minimal on purpose: most creation and formatting is done by the AI assistant, and the rest by hand on the slide. The interface is available in English, Portuguese and Spanish.
+**The slides.** Each slide is a small HTML, CSS and JavaScript document, at 1600 × 900, isolated from the others. The interface is minimal on purpose: most creation and formatting is done by the AI assistant, and the rest by hand on the slide. The interface is available in English, Portuguese, Spanish, Chinese and Hindi.
 
 **Editing on the slide.** The canvas works like Google Slides or PowerPoint. Click an object to select it, drag to move it (pink guides snap edges and centers), pull its handles to resize, and click a text to edit it in place, keeping its formatting. A formatting bar sets the font, size, color, border, background and shadow; images can be cropped. Each gesture is one undo step; Esc cancels a gesture in progress.
 
@@ -114,7 +114,7 @@ A presentation is a set of small web pages, one per slide, sharing a common look
 
 **Interactive questions.** Insert → Interactive question turns a slide into a live question. In the exported HTML, the presenter unlocks it with a key, the audience scans the QR code and answers on their phones, and the results appear as bars, a word cloud or a list, with a CSV download. The answers go through a [questions server](server/poll/README.md) that **you or your institution host**: there is no shared Edukors server.
 
-**The `.esf` file.** A presentation is a single `.esf` file, a standard ZIP (like a PPTX), with the slides, the bases and layouts, the images and fonts in use, the assistant's conversations and an optional description of the talk for the assistant. It keeps only what the presentation uses, so it stays small. Copy, move or rename just the file; double-clicking it opens the editor. Unsaved changes are recovered after a crash, and a file changed outside the editor is never overwritten silently.
+**The `.eslx` file.** A presentation is a single `.eslx` file, a standard ZIP (like a PPTX), with the slides, the bases and layouts, the images and fonts in use, the assistant's conversations and an optional description of the talk for the assistant. It keeps only what the presentation uses, so it stays small. Copy, move or rename just the file; double-clicking it opens the editor. Presentations from earlier versions (`.esf`) and PowerPoint files (`.pptx`) open as imports: saving creates an `.eslx`, and the original stays as it was. Unsaved changes are recovered after a crash, and a file changed outside the editor is never overwritten silently.
 
 **Exports.**
 
@@ -142,7 +142,7 @@ The links always give the latest version; every version is on the [releases](htt
 
 **On macOS**, a `.dmg` file, notarized by Apple. Open the file and drag the app into the **Applications** folder.
 
-**On Linux**, an `.AppImage` file. Make the file executable (`chmod +x`) and open it, no installation needed. On Debian, Ubuntu and their relatives, the `.deb` is an alternative that adds the editor to the applications menu and opens `.esf` files with a double click: `sudo apt install ./Edukors-Slides-Editor-linux.deb`.
+**On Linux**, an `.AppImage` file. Make the file executable (`chmod +x`) and open it, no installation needed. On Debian, Ubuntu and their relatives, the `.deb` is an alternative that adds the editor to the applications menu and opens `.eslx` files with a double click: `sudo apt install ./Edukors-Slides-Editor-linux.deb`.
 
 The editor needs no Node, Python or Chrome: editing, presenting and exporting work right after installing.
 
@@ -150,7 +150,7 @@ The editor needs no Node, Python or Chrome: editing, presenting and exporting wo
 
 **Updates.** The app updates itself: it checks for a new version when it opens and every few hours, and offers to restart once one is ready, asking about unsaved presentations first.
 
-**Optional: the AI assistant.** Install [Claude Code](https://claude.com/claude-code) (`claude`) or [Codex](https://developers.openai.com/codex/cli/) (`codex`) on your computer; the editor never downloads them for you. Then, in **Settings → AI assistant**, add an account and sign in: the provider's page opens in the browser (if it does not, the editor shows the address and, for Claude, a field for the code shown after you authorize). Each account keeps its own sign-in, separate from the one you may use in a terminal, and the accounts are shared with the other Edukors apps on this computer. Under **Advanced**, the same page holds standing instructions for the assistant (for all presentations and for this one), your MCP servers (every call asks for your permission) and the skills folder. The providers and accounts are handled by the shared Edukors AI library, [`@edukors/ai-cli`](https://github.com/mgarlabx/edukors_ai_cli).
+**Optional: the AI assistant.** Install [Claude Code](https://claude.com/claude-code) (`claude`) or [Codex](https://developers.openai.com/codex/cli/) (`codex`) on your computer; the editor never downloads them for you. Then, in **Settings → AI assistant**, add an account and sign in: the provider's page opens in the browser (if it does not, the editor shows the address and, for Claude, a field for the code shown after you authorize). Each account keeps its own sign-in, separate from the one you may use in a terminal, and the accounts are shared with the other Edukors apps on this computer. Under **Advanced**, the same page holds standing instructions for the assistant (for all presentations and for this one), your MCP servers (every call asks for your permission) and the skills folder. The providers and accounts are handled by [Edukors Common](https://github.com/mgarlabx/edukors_common_ux).
 
 | | Files and web | Commands | Confined by |
 | --- | --- | --- | --- |
@@ -161,7 +161,7 @@ The editor needs no Node, Python or Chrome: editing, presenting and exporting wo
 
 ## Building from source
 
-Requirements: [Node.js](https://nodejs.org) 22 and npm.
+Requirements: [Node.js](https://nodejs.org) 22.12 or later, npm and git (Edukors Common is installed from its GitHub repository).
 
 ```sh
 git clone https://github.com/mgarlabx/edukors_slides_editor.git
@@ -182,23 +182,22 @@ Known limitations:
 - **Windows:** the AI assistant works with Claude Code only, without running commands (native Windows has no sandbox to confine them).
 - **Linux:** the AI assistant works with Claude Code; its commands need `bubblewrap` (`bwrap`). Codex is offered on macOS only.
 - The app is not in the Mac App Store, Snap Store or Flathub: their sandboxes do not allow running the AI CLIs installed by the user.
-- PDF and PPTX exports are images, one per slide.
+- The PDF export is one image per slide. The PPTX export has editable texts, images and shapes; what PowerPoint has no equivalent for goes in the slide's background picture.
 - The exported HTML is tested in Chromium; Safari, Firefox and Edge are checked by hand.
 
 ## For developers
 
-The app is built with [Electron](https://www.electronjs.org), React and TypeScript.
+The app is built with [Electron](https://www.electronjs.org), React and TypeScript on [Edukors Common](https://github.com/mgarlabx/edukors_common_ux), the shared foundation of the Edukors apps, which provides the window, toolbar, tabs, files, settings, help, update notice and the AI assistant.
 
 ```sh
-node node_modules/typescript/bin/tsc --noEmit   # typecheck
-node scripts/test.mjs                           # unit and integration tests (Node)
-node scripts/e2e.mjs                            # full flow in the Electron window (hidden; ESF_SHOW=1 shows it)
-node scripts/e2e.mjs --poll                     # interactive questions, with the server mocked
-node scripts/e2e.mjs --poll-server              # the real questions server (local PHP + MySQL, throwaway database)
-node scripts/perf.mjs                           # 50 and 300 slides
+npm run typecheck
+npm test                       # unit and integration tests (Node)
+npm run test:common            # the editor in Common's shell, headless Chrome
+npm run test:inheritance       # slide masters and layouts, headless Chrome
+npm run test:e2e               # the real app, with hidden windows
 ```
 
-`build.mjs` increments the patch version in `package.json` on each local build; `--version=X.Y.Z` sets it and `--no-bump` keeps it (CI never bumps). The tests use the AI library's **fake provider**, a separate CLI process; no real account is called.
+`build.mjs` writes today's date as the version in `package.json` (`YY.M.D`); `--version=X.Y.Z` sets another one and `--no-bump` keeps it (CI never changes it). The tests use the AI library's **fake provider**, a separate CLI process; no real account is called.
 
 | Path | Responsibility |
 | --- | --- |
@@ -206,16 +205,19 @@ node scripts/perf.mjs                           # 50 and 300 slides
 | `src/shared/render.ts` | Isolated document of each slide and step runtime |
 | `src/shared/canvas.ts`, `geometry.ts` | Selection, editing and gestures on the canvas; matrices, snapping and resizing |
 | `src/shared/player.ts`, `poll.ts` | The exported player; interactive questions |
-| `src/main/package.ts`, `projects.ts` | The `.esf` ZIP format; sessions, saving, conflicts, recovery |
-| `src/main/exports.ts` | Static capture, PDF and PPTX |
-| `src/main/ai.ts`, `assistant.ts`, `mcp.ts` | The assistant's instructions and changes; accounts and sessions through the AI library; its web tools |
-| `src/main/index.ts` | Electron process: window, menus, IPC |
-| `src/ui/` | React interface, `pt`/`en`/`es` catalogs |
+| `src/shared/eslx.ts`, `src/main/eslx.ts` | The `.eslx` format |
+| `src/main/package.ts`, `projects.ts` | The earlier `.esf` format, opened as an import |
+| `src/shared/pptx-*.ts`, `openxml.ts` | PowerPoint import and editable export |
+| `src/main/exports.ts` | Exports; static capture of each slide |
+| `src/common/` | The editor inside Common's shell: configuration, page, state, the assistant's tools |
+| `src/shared/assistant.ts`, `assistant-schema.ts` | The assistant's changes to the presentation |
+| `src/main/index.ts` | Electron process: Common's host and the Slides bridge |
+| `src/ui/` | Interface parts, help and the texts in five languages (`i18n.ts`) |
 | `server/poll/` | The interactive questions server (PHP + MySQL, self-hosted) |
 
 Editor previews load through an internal `esf-frame:` scheme, with their own CSP and origin, so slide scripts run outside the editor process and cannot reach its APIs.
 
-**Releases.** Set `version` in `package.json`, merge, then push a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a pre-release). `.github/workflows/release.yml` builds, signs and stages the installers, checksums and provenance attestations in a **draft** GitHub Release, to review and publish by hand; only then do installed apps see the update. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+**Releases.** Set `version` in `package.json`, merge, then push a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a pre-release). `.github/workflows/release.yml` builds and signs the installers and publishes them **at once** in a GitHub release, with checksums and provenance attestations; final versions also go to the Microsoft Store. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## Privacy and security
 

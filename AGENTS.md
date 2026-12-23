@@ -27,7 +27,7 @@ npm run test:e2e               # the real app, with hidden windows
 | `src/main/` | Electron process: files, exports, fonts |
 | `src/common/` | The editor's page inside Common's shell; the assistant's tools |
 | `src/shared/` | Document model, slide rendering, canvas, exported player, questions, PPTX |
-| `src/ui/` | Interface parts and the `pt`, `en`, `es` texts (`i18n.ts`) |
+| `src/ui/` | Interface parts and texts (`i18n.ts`: `pt`, `en`, `es`, `zh`, `hi`) |
 | `server/poll/` | Server for interactive questions (PHP and MySQL, self-hosted) |
 
 ## Rules
@@ -36,7 +36,7 @@ npm run test:e2e               # the real app, with hidden windows
 - **An exported HTML is one self-contained file** that opens offline. It keeps running for years after the export: changes
   to `server/poll/` must keep answering presentations already exported.
 - Slides run in isolated `esf-frame:` frames, away from the editor's APIs. Do not loosen the CSP.
-- Every interface text goes in the three languages.
+- Every interface text goes in the five languages of `src/ui/i18n.ts`. A key missing in `zh` or `hi` appears in English.
 - Default templates stay neutral: no logos, brand names, slogans or URLs.
 - Follow the surrounding style: compact, few comments. Do not reformat existing code.
 - Tests use the AI library's fake provider, never a real account.
